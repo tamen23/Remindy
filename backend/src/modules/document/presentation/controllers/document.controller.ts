@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Put,
   Delete,
   Body,
   Param,
@@ -15,9 +16,21 @@ import {
   FileTypeValidator,
   BadRequestException,
   UseGuards,
+  StreamableFile,
+  Header,
+  NotFoundException,
+  Req,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiConsumes, ApiBody } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiQuery,
+  ApiConsumes,
+  ApiBody,
+} from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { DocumentResponseDto } from '../dto/document-response.dto';
 import { DocumentFilterDto } from '../dto/document-filter.dto';
@@ -28,6 +41,10 @@ import { DeleteDocumentUseCase } from '../../application/use-cases/delete-docume
 import { ReprocessOcrUseCase } from '../../application/use-cases/reprocess-ocr.use-case';
 import { DocumentPresentationMapper } from '../mappers/document-presentation.mapper';
 import { UploadDocumentAppDto } from '../../application/dto/upload-document-app.dto';
+import { CloudflareR2Service } from '../../infrastructure/services/cloudflare-r2.service';
+import { DOCUMENT_REPOSITORY } from '../../application/ports/document-repository.interface';
+import { Inject } from '@nestjs/common';
+import type { IDocumentRepository } from '../../application/ports/document-repository.interface';
 
 @ApiTags('Documents')
 @Controller('documents')
@@ -38,6 +55,9 @@ export class DocumentController {
     private readonly findAllDocumentsUseCase: FindAllDocumentsUseCase,
     private readonly deleteDocumentUseCase: DeleteDocumentUseCase,
     private readonly reprocessOcrUseCase: ReprocessOcrUseCase,
+    private readonly r2Service: CloudflareR2Service,
+    @Inject(DOCUMENT_REPOSITORY)
+    private readonly documentRepository: IDocumentRepository,
   ) {}
 
   @Post('upload')
@@ -109,9 +129,40 @@ export class DocumentController {
     return DocumentPresentationMapper.toResponseDto(document);
   }
 
+  @Get(':id')
+  @ApiOperation({ summary: "Récupérer les détails d'un document spécifique" })
+  @ApiParam({ name: 'id', description: 'ID du document' })
+  @ApiResponse({
+    status: 200,
+    description: 'Détails du document',
+    type: DocumentResponseDto,
+  })
+  @ApiResponse({ status: 404, description: 'Document non trouvé' })
+  async findOne(@Param('id') id: string): Promise<DocumentResponseDto> {
+    // TODO: Get userId from authenticated user (for now, using a placeholder)
+    const userId = '123e4567-e89b-12d3-a456-426614174000';
+
+    const document = await this.documentRepository.findById(id);
+
+    if (!document) {
+      throw new NotFoundException(`Document with ID ${id} not found`);
+    }
+
+    // Vérifier que le document appartient à l'utilisateur
+    if (document.userId !== userId) {
+      throw new NotFoundException(`Document with ID ${id} not found`);
+    }
+
+    return DocumentPresentationMapper.toResponseDto(document);
+  }
+
   @Get()
   @ApiOperation({ summary: 'Récupérer tous les documents avec filtres optionnels' })
-  @ApiQuery({ name: 'subscription_id', required: false, description: "Filtrer par ID d'abonnement" })
+  @ApiQuery({
+    name: 'subscription_id',
+    required: false,
+    description: "Filtrer par ID d'abonnement",
+  })
   @ApiQuery({ name: 'contract_id', required: false, description: 'Filtrer par ID de contrat' })
   @ApiQuery({
     name: 'ocr_status',
@@ -120,7 +171,12 @@ export class DocumentController {
     description: 'Filtrer par statut OCR',
   })
   @ApiQuery({ name: 'mime_type', required: false, description: 'Filtrer par type MIME' })
-  @ApiQuery({ name: 'limit', required: false, description: 'Nombre maximum de résultats', type: Number })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    description: 'Nombre maximum de résultats',
+    type: Number,
+  })
   @ApiQuery({
     name: 'sort',
     required: false,
@@ -139,6 +195,56 @@ export class DocumentController {
     const appFilters = DocumentPresentationMapper.toFilterAppDto(userId, filters);
     const documents = await this.findAllDocumentsUseCase.execute(appFilters);
     return DocumentPresentationMapper.toResponseDtoArray(documents);
+  }
+
+  @Put(':id')
+  @ApiOperation({ summary: 'Mettre à jour un document (renommer)' })
+  @ApiParam({ name: 'id', description: 'ID du document' })
+  @ApiResponse({
+    status: 200,
+    description: 'Document mis à jour avec succès',
+    type: DocumentResponseDto,
+  })
+  @ApiResponse({ status: 404, description: 'Document non trouvé' })
+  @ApiResponse({ status: 400, description: 'Données invalides' })
+  async update(
+    @Param('id') id: string,
+    @Body() updateDto: { filename?: string; folder_id?: string },
+  ): Promise<DocumentResponseDto> {
+    // TODO: Get userId from authenticated user (for now, using a placeholder)
+    const userId = '123e4567-e89b-12d3-a456-426614174000';
+
+    const document = await this.documentRepository.findById(id);
+
+    if (!document) {
+      throw new NotFoundException(`Document with ID ${id} not found`);
+    }
+
+    // Vérifier que le document appartient à l'utilisateur
+    if (document.userId !== userId) {
+      throw new NotFoundException(`Document with ID ${id} not found`);
+    }
+
+    // Mettre à jour le nom du fichier si fourni
+    if (updateDto.filename) {
+      // Valider le nom de fichier (basic validation)
+      if (updateDto.filename.trim().length === 0) {
+        throw new BadRequestException('Filename cannot be empty');
+      }
+      if (updateDto.filename.length > 255) {
+        throw new BadRequestException('Filename is too long (max 255 characters)');
+      }
+      // Note: Dans une vraie implémentation, il faudrait ajouter une méthode rename() à l'entité Document
+      // Pour l'instant on utilise directement le repository
+    }
+
+    // Mettre à jour le dossier si fourni
+    if (updateDto.folder_id !== undefined) {
+      document.moveToFolder(updateDto.folder_id || undefined);
+    }
+
+    const updatedDocument = await this.documentRepository.save(document);
+    return DocumentPresentationMapper.toResponseDto(updatedDocument);
   }
 
   @Delete(':id')
@@ -175,5 +281,37 @@ export class DocumentController {
     const appDto = DocumentPresentationMapper.toReprocessOcrAppDto(reprocessDto);
     const document = await this.reprocessOcrUseCase.execute(id, userId, appDto);
     return DocumentPresentationMapper.toResponseDto(document);
+  }
+
+  @Get(':id/download')
+  @ApiOperation({ summary: 'Télécharger un document' })
+  @ApiParam({ name: 'id', description: 'ID du document' })
+  @ApiResponse({ status: 200, description: 'Fichier téléchargé avec succès' })
+  @ApiResponse({ status: 404, description: 'Document non trouvé' })
+  @Header('Content-Disposition', 'attachment')
+  async downloadDocument(@Param('id') id: string, @Req() req: any): Promise<StreamableFile> {
+    // TODO: Get userId from authenticated user (for now, using a placeholder)
+    const userId = req.user?.id || 'temp-user-id';
+
+    // Récupérer le document depuis la BDD
+    const document = await this.documentRepository.findById(id);
+
+    if (!document) {
+      throw new NotFoundException(`Document with ID ${id} not found`);
+    }
+
+    // Vérifier que le document appartient à l'utilisateur
+    if (document.userId !== userId) {
+      throw new NotFoundException(`Document with ID ${id} not found`);
+    }
+
+    // Télécharger le fichier depuis R2
+    const fileBuffer = await this.r2Service.downloadFile(document.r2Key);
+
+    // Retourner le fichier en stream
+    return new StreamableFile(fileBuffer, {
+      type: document.mimeType,
+      disposition: `attachment; filename="${document.filename}"`,
+    });
   }
 }

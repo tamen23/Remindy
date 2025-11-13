@@ -12,6 +12,8 @@ import { SubscriptionModule } from './modules/subscription/subscription.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { EventModule } from './modules/event/event.module';
 import { DocumentModule } from './modules/document/document.module';
+import { FolderModule } from './modules/folder/folder.module';
+import { StorageModule } from './modules/storage/storage.module';
 import { NotificationModule } from './modules/notification/notification.module';
 
 @Module({
@@ -33,6 +35,8 @@ import { NotificationModule } from './modules/notification/notification.module';
     SubscriptionModule,
     EventModule,
     DocumentModule,
+    FolderModule,
+    StorageModule,
     NotificationModule,
     AuditModule,
   ],
