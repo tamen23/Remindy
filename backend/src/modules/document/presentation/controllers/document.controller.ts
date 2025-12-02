@@ -19,7 +19,6 @@ import {
   StreamableFile,
   Header,
   NotFoundException,
-  Req,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
@@ -30,8 +29,11 @@ import {
   ApiQuery,
   ApiConsumes,
   ApiBody,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
+import { CurrentUser } from '../../../auth/decorators/current-user.decorator';
 import { DocumentResponseDto } from '../dto/document-response.dto';
 import { DocumentFilterDto } from '../dto/document-filter.dto';
 import { ReprocessOcrDto } from '../dto/reprocess-ocr.dto';
@@ -45,10 +47,13 @@ import { CloudflareR2Service } from '../../infrastructure/services/cloudflare-r2
 import { DOCUMENT_REPOSITORY } from '../../application/ports/document-repository.interface';
 import { Inject } from '@nestjs/common';
 import type { IDocumentRepository } from '../../application/ports/document-repository.interface';
+import { QuotaService } from '../../application/services/quota.service';
+import { InMemoryQueueService } from '../../infrastructure/queue/in-memory-queue.service';
 
 @ApiTags('Documents')
+@ApiBearerAuth()
 @Controller('documents')
-@UseGuards(ThrottlerGuard)
+@UseGuards(JwtAuthGuard, ThrottlerGuard)
 export class DocumentController {
   constructor(
     private readonly uploadDocumentUseCase: UploadDocumentUseCase,
@@ -58,6 +63,8 @@ export class DocumentController {
     private readonly r2Service: CloudflareR2Service,
     @Inject(DOCUMENT_REPOSITORY)
     private readonly documentRepository: IDocumentRepository,
+    private readonly quotaService: QuotaService,
+    private readonly queueService: InMemoryQueueService,
   ) {}
 
   @Post('upload')
@@ -105,12 +112,11 @@ export class DocumentController {
       }),
     )
     file: Express.Multer.File,
+    @CurrentUser('id') userId: string,
     @Body('subscription_id') subscriptionId?: string,
     @Body('contract_id') contractId?: string,
+    @CurrentUser('role') userRole?: string,
   ): Promise<DocumentResponseDto> {
-    // TODO: Get userId from authenticated user (for now, using a placeholder)
-    const userId = '123e4567-e89b-12d3-a456-426614174000';
-
     if (!file) {
       throw new BadRequestException('File is required');
     }
@@ -125,7 +131,10 @@ export class DocumentController {
       contractId: contractId ? parseInt(contractId, 10) : undefined,
     };
 
-    const document = await this.uploadDocumentUseCase.execute(appDto);
+    // Normaliser le rôle utilisateur (par défaut: freemium)
+    const role = (userRole as 'freemium' | 'premium' | 'admin') || 'freemium';
+
+    const document = await this.uploadDocumentUseCase.execute(appDto, role);
     return DocumentPresentationMapper.toResponseDto(document);
   }
 
@@ -138,10 +147,10 @@ export class DocumentController {
     type: DocumentResponseDto,
   })
   @ApiResponse({ status: 404, description: 'Document non trouvé' })
-  async findOne(@Param('id') id: string): Promise<DocumentResponseDto> {
-    // TODO: Get userId from authenticated user (for now, using a placeholder)
-    const userId = '123e4567-e89b-12d3-a456-426614174000';
-
+  async findOne(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ): Promise<DocumentResponseDto> {
     const document = await this.documentRepository.findById(id);
 
     if (!document) {
@@ -188,63 +197,13 @@ export class DocumentController {
     description: 'Liste des documents',
     type: [DocumentResponseDto],
   })
-  async findAll(@Query() filters: DocumentFilterDto): Promise<DocumentResponseDto[]> {
-    // TODO: Get userId from authenticated user (for now, using a placeholder)
-    const userId = '123e4567-e89b-12d3-a456-426614174000';
-
+  async findAll(
+    @Query() filters: DocumentFilterDto,
+    @CurrentUser('id') userId: string,
+  ): Promise<DocumentResponseDto[]> {
     const appFilters = DocumentPresentationMapper.toFilterAppDto(userId, filters);
     const documents = await this.findAllDocumentsUseCase.execute(appFilters);
     return DocumentPresentationMapper.toResponseDtoArray(documents);
-  }
-
-  @Put(':id')
-  @ApiOperation({ summary: 'Mettre à jour un document (renommer)' })
-  @ApiParam({ name: 'id', description: 'ID du document' })
-  @ApiResponse({
-    status: 200,
-    description: 'Document mis à jour avec succès',
-    type: DocumentResponseDto,
-  })
-  @ApiResponse({ status: 404, description: 'Document non trouvé' })
-  @ApiResponse({ status: 400, description: 'Données invalides' })
-  async update(
-    @Param('id') id: string,
-    @Body() updateDto: { filename?: string; folder_id?: string },
-  ): Promise<DocumentResponseDto> {
-    // TODO: Get userId from authenticated user (for now, using a placeholder)
-    const userId = '123e4567-e89b-12d3-a456-426614174000';
-
-    const document = await this.documentRepository.findById(id);
-
-    if (!document) {
-      throw new NotFoundException(`Document with ID ${id} not found`);
-    }
-
-    // Vérifier que le document appartient à l'utilisateur
-    if (document.userId !== userId) {
-      throw new NotFoundException(`Document with ID ${id} not found`);
-    }
-
-    // Mettre à jour le nom du fichier si fourni
-    if (updateDto.filename) {
-      // Valider le nom de fichier (basic validation)
-      if (updateDto.filename.trim().length === 0) {
-        throw new BadRequestException('Filename cannot be empty');
-      }
-      if (updateDto.filename.length > 255) {
-        throw new BadRequestException('Filename is too long (max 255 characters)');
-      }
-      // Note: Dans une vraie implémentation, il faudrait ajouter une méthode rename() à l'entité Document
-      // Pour l'instant on utilise directement le repository
-    }
-
-    // Mettre à jour le dossier si fourni
-    if (updateDto.folder_id !== undefined) {
-      document.moveToFolder(updateDto.folder_id || undefined);
-    }
-
-    const updatedDocument = await this.documentRepository.save(document);
-    return DocumentPresentationMapper.toResponseDto(updatedDocument);
   }
 
   @Delete(':id')
@@ -253,10 +212,7 @@ export class DocumentController {
   @ApiParam({ name: 'id', description: 'ID du document' })
   @ApiResponse({ status: 204, description: 'Document supprimé avec succès' })
   @ApiResponse({ status: 404, description: 'Document non trouvé' })
-  async delete(@Param('id') id: string): Promise<void> {
-    // TODO: Get userId from authenticated user (for now, using a placeholder)
-    const userId = '123e4567-e89b-12d3-a456-426614174000';
-
+  async delete(@Param('id') id: string, @CurrentUser('id') userId: string): Promise<void> {
     await this.deleteDocumentUseCase.execute(id, userId);
   }
 
@@ -274,10 +230,8 @@ export class DocumentController {
   async reprocessOcr(
     @Param('id') id: string,
     @Body() reprocessDto: ReprocessOcrDto,
+    @CurrentUser('id') userId: string,
   ): Promise<DocumentResponseDto> {
-    // TODO: Get userId from authenticated user (for now, using a placeholder)
-    const userId = '123e4567-e89b-12d3-a456-426614174000';
-
     const appDto = DocumentPresentationMapper.toReprocessOcrAppDto(reprocessDto);
     const document = await this.reprocessOcrUseCase.execute(id, userId, appDto);
     return DocumentPresentationMapper.toResponseDto(document);
@@ -289,10 +243,10 @@ export class DocumentController {
   @ApiResponse({ status: 200, description: 'Fichier téléchargé avec succès' })
   @ApiResponse({ status: 404, description: 'Document non trouvé' })
   @Header('Content-Disposition', 'attachment')
-  async downloadDocument(@Param('id') id: string, @Req() req: any): Promise<StreamableFile> {
-    // TODO: Get userId from authenticated user (for now, using a placeholder)
-    const userId = req.user?.id || 'temp-user-id';
-
+  async downloadDocument(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ): Promise<StreamableFile> {
     // Récupérer le document depuis la BDD
     const document = await this.documentRepository.findById(id);
 
@@ -313,5 +267,85 @@ export class DocumentController {
       type: document.mimeType,
       disposition: `attachment; filename="${document.filename}"`,
     });
+  }
+
+  @Get('quota')
+  @ApiOperation({ summary: "Consulter l'utilisation des quotas utilisateur" })
+  @ApiResponse({
+    status: 200,
+    description: 'Statistiques des quotas',
+    schema: {
+      type: 'object',
+      properties: {
+        documentsCount: { type: 'number', example: 15 },
+        maxDocuments: { type: 'number', example: 50 },
+        storageUsed: { type: 'number', example: 25600000 },
+        maxStorage: { type: 'number', example: 104857600 },
+        storageUsedPercent: { type: 'number', example: 24.41 },
+        documentsUsedPercent: { type: 'number', example: 30 },
+        storageUsedFormatted: { type: 'string', example: '24.41 MB' },
+        maxStorageFormatted: { type: 'string', example: '100.00 MB' },
+      },
+    },
+  })
+  async getQuota(
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') userRole?: string,
+  ): Promise<any> {
+    const role = (userRole as 'freemium' | 'premium' | 'admin') || 'freemium';
+
+    const usage = await this.quotaService.getUserQuotaUsage(userId, role);
+
+    return {
+      ...usage,
+      storageUsedFormatted: this.quotaService.formatBytes(usage.storageUsed),
+      maxStorageFormatted: this.quotaService.formatBytes(usage.maxStorage),
+    };
+  }
+
+  @Get('queue/stats')
+  @ApiOperation({ summary: 'Obtenir les statistiques de la queue OCR' })
+  @ApiResponse({
+    status: 200,
+    description: 'Statistiques de la queue',
+    schema: {
+      type: 'object',
+      properties: {
+        waiting: { type: 'number', example: 5 },
+        active: { type: 'number', example: 2 },
+        completed: { type: 'number', example: 150 },
+        failed: { type: 'number', example: 3 },
+        delayed: { type: 'number', example: 0 },
+      },
+    },
+  })
+  async getQueueStats(): Promise<any> {
+    return await this.queueService.getQueueStats();
+  }
+
+  @Get('job/:jobId/status')
+  @ApiOperation({ summary: "Consulter le statut d'un job OCR spécifique" })
+  @ApiParam({ name: 'jobId', description: 'ID du job OCR' })
+  @ApiResponse({
+    status: 200,
+    description: 'Statut du job',
+    schema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', example: '123' },
+        status: { type: 'string', example: 'completed' },
+        progress: { type: 'number', example: 100 },
+        attempts: { type: 'number', example: 1 },
+        result: { type: 'object' },
+      },
+    },
+  })
+  @ApiResponse({ status: 404, description: 'Job non trouvé' })
+  async getJobStatus(@Param('jobId') jobId: string): Promise<any> {
+    try {
+      return await this.queueService.getJobStatus(jobId);
+    } catch (error) {
+      throw new NotFoundException(`Job ${jobId} not found`);
+    }
   }
 }
