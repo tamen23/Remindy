@@ -1,31 +1,24 @@
-# Project Configuration
-project_name = "remindy"
-environment  = "dev"
-location     = "West Europe"
+# Environment Configuration
+environment = "dev"
+location    = "francecentral"
 
-# VM Configuration
-vm_count       = 1
-vm_size        = "Standard_B1s"
-admin_username = "remindy"
-admin_password = "your-secure-password"  # Optional: set password or use SSH key only
-app_port       = 3000
+# Docker Configuration
+image_tag          = "abc1234"  # Will be overridden by CI/CD with commit SHA
+dockerhub_username = "your-dockerhub-username"
+dockerhub_token    = "your-dockerhub-access-token"
+dockerhub_repo     = "your-dockerhub-username/remindy-backend"
 
-# SSH Configuration (required)
-ssh_public_key = "ssh-rsa AAAAB3NzaC1yt1SgOhLENl...Pdq/tkF/s3XU/RO9xjfoAdPGbOwKPnV4zyI8u5ZrFTQ== remindy-user@remindy"
+# Container Configuration
+container_port = 3000
+min_replicas   = 0  # Scale to 0 for dev to save costs
+max_replicas   = 1
+cpu            = 0.25
+memory         = "0.5Gi"
 
-# Ansible SSH Configuration
-ansible_ssh_public_key = "ssh-rsa AAAAB3NzaC1yt1SgOhLENl...Pdq/tkF/s3XU/RO9xjfoAdPGbOwKPnV4zyI8u5ZrFTQ== remindy-user@remindy"
+# Application Configuration
+node_env = "development"
 
-# Security Configuration
-allowed_ips = [
-  "YOUR_IP_ADDRESS/32",  # Replace with your public IP
-  "OFFICE_IP_RANGE/24"   # Add your office IP range if needed
-]
-
-# Resource Tags
-tags = {
-  Project     = "Remindy"
-  Environment = "dev"
-  ManagedBy   = "Terraform"
-  Owner       = "DevOps-Team"
-}
+# Database Configuration (Neon)
+neon_database_url_dev     = "postgresql://neondb_owner:npg_XXX@ep-xxx.eu-central-1.aws.neon.tech/Dev_db_Remindy?sslmode=require&channel_binding=require"
+neon_database_url_staging = "postgresql://neondb_owner:npg_XXX@ep-xxx.eu-central-1.aws.neon.tech/staging_db_remindy?sslmode=require&channel_binding=require"
+neon_database_url_prod    = "postgresql://neondb_owner:npg_XXX@ep-xxx.eu-central-1.aws.neon.tech/Prod_db_remindy?sslmode=require&channel_binding=require"

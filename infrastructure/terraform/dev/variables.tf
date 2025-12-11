@@ -1,9 +1,3 @@
-variable "project_name" {
-  description = "Name of the project"
-  type        = string
-  default     = "remindy"
-}
-
 variable "environment" {
   description = "Environment name"
   type        = string
@@ -13,62 +7,80 @@ variable "environment" {
 variable "location" {
   description = "Azure region where resources will be created"
   type        = string
-  default     = "West Europe"
+  default     = "francecentral"
 }
 
-variable "vm_count" {
-  description = "Number of VMs to create"
-  type        = number
-  default     = 1
-}
-
-variable "vm_size" {
-  description = "Size of the VMs"
+variable "image_tag" {
+  description = "Docker image tag (commit SHA)"
   type        = string
-  default     = "Standard_B1s"
 }
 
-variable "admin_username" {
-  description = "Admin username for VMs"
+variable "dockerhub_username" {
+  description = "Docker Hub username"
   type        = string
-  default     = "remindy"
 }
 
-variable "admin_password" {
-  description = "Admin password for VMs"
+variable "dockerhub_token" {
+  description = "Docker Hub access token"
   type        = string
   sensitive   = true
 }
 
-variable "ssh_public_key" {
-  description = "SSH public key for VM access"
+variable "dockerhub_repo" {
+  description = "Docker Hub repository (username/repo-name)"
   type        = string
 }
 
-variable "allowed_ips" {
-  description = "List of allowed IP addresses for SSH access"
-  type        = list(string)
-  default     = ["163.5.3.68/32"]
-}
-
-variable "app_port" {
-  description = "Application port"
+variable "container_port" {
+  description = "Container port"
   type        = number
   default     = 3000
 }
 
-variable "ansible_ssh_public_key" {
-  description = "SSH public key for Ansible user"
-  type        = string
+variable "min_replicas" {
+  description = "Minimum number of replicas"
+  type        = number
+  default     = 0
 }
 
-variable "tags" {
-  description = "Tags to apply to all resources"
-  type        = map(string)
-  default = {
-    Project     = "remindy"
-    Environment = "dev"
-    ManagedBy   = "Terraform"
-    Owner       = "DevOps-Team"
-  }
+variable "max_replicas" {
+  description = "Maximum number of replicas"
+  type        = number
+  default     = 1
+}
+
+variable "cpu" {
+  description = "CPU allocation"
+  type        = number
+  default     = 0.25
+}
+
+variable "memory" {
+  description = "Memory allocation"
+  type        = string
+  default     = "0.5Gi"
+}
+
+variable "node_env" {
+  description = "Node environment"
+  type        = string
+  default     = "development"
+}
+
+variable "neon_database_url_dev" {
+  description = "Neon database URL for dev environment"
+  type        = string
+  sensitive   = true
+}
+
+variable "neon_database_url_staging" {
+  description = "Neon database URL for staging environment"
+  type        = string
+  sensitive   = true
+}
+
+variable "neon_database_url_prod" {
+  description = "Neon database URL for prod environment"
+  type        = string
+  sensitive   = true
 }
