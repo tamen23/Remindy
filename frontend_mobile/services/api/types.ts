@@ -89,25 +89,32 @@ export interface Subscription {
 
 export interface CreateSubscriptionRequest {
   name: string;
-  description?: string;
-  price: number;
-  billingCycle: 'MONTHLY' | 'YEARLY' | 'WEEKLY' | 'DAILY';
+  amount: number;
+  currency?: string;
+  frequency: 'weekly' | 'monthly' | 'quarterly' | 'yearly';
   startDate: string;
-  endDate?: string;
-  categoryId?: string;
-  reminderDays?: number;
+  nextDueDate?: string;
+  trialStartDate?: string;
+  trialEndDate?: string;
+  status?: 'active' | 'paused' | 'cancelled' | 'trial';
+  color?: string;
+  notes?: string;
+  contractId?: number;
 }
 
 export interface UpdateSubscriptionRequest {
   name?: string;
-  description?: string;
-  price?: number;
-  billingCycle?: 'MONTHLY' | 'YEARLY' | 'WEEKLY' | 'DAILY';
+  amount?: number;
+  currency?: string;
+  frequency?: 'weekly' | 'monthly' | 'quarterly' | 'yearly';
   startDate?: string;
-  endDate?: string;
-  status?: 'ACTIVE' | 'PAUSED' | 'CANCELLED';
-  categoryId?: string;
-  reminderDays?: number;
+  nextDueDate?: string;
+  trialStartDate?: string;
+  trialEndDate?: string;
+  status?: 'active' | 'paused' | 'cancelled' | 'trial';
+  color?: string;
+  notes?: string;
+  contractId?: number;
 }
 
 // Event Types
