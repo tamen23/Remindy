@@ -21,12 +21,12 @@ export const typeOrmAsyncConfig: TypeOrmModuleAsyncOptions = {
       url: databaseUrl,
       ssl: !isTest,
       autoLoadEntities: true,
-      synchronize: isDevelopment || isTest,
+      synchronize: false, // Disable synchronize to avoid conflicts with existing data
       logging: isDevelopment,
       retryAttempts: 3,
       retryDelay: 3000,
       migrations: ['dist/infrastructure/database/migrations/*.js'],
-      migrationsRun: isStaging || isProduction,
+      migrationsRun: false, // Don't run migrations automatically in tests
     };
   },
 };
