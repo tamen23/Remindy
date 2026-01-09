@@ -82,10 +82,78 @@ describe('UploadDocumentUseCase', () => {
 
     const result = await useCase.execute(dto);
 
+    expect(result).toBe(expectedDocument);
+    expect(repository.create).toHaveBeenCalledTimes(1);
+
+    // Verify that the created document has the correct properties
+    const createdDocument = repository.create.mock.calls[0][0];
+    expect(createdDocument).toBeInstanceOf(Document);
+    expect(createdDocument.userId).toBe(dto.userId);
+    expect(createdDocument.filename).toBe(dto.filename);
+    expect(createdDocument.r2Key).toContain('users/user-123/documents/');
+    expect(createdDocument.fileHash).toBeTruthy();
+  });
+
+  it('should generate file hash correctly', async () => {
+    const fileBuffer = Buffer.from('test content');
+    const dto: UploadDocumentAppDto = {
+      userId: 'user-123',
+      filename: 'test.pdf',
+      fileBuffer,
+      fileSize: fileBuffer.length,
+      mimeType: 'application/pdf',
+    };
+
+    const mockDocument = new Document({
+      userId: dto.userId,
+      filename: dto.filename,
+      r2Key: 'test-key',
+      r2Bucket: 'remindy-documents',
+      fileHash: 'generated-hash',
+      fileSize: dto.fileSize,
+      mimeType: dto.mimeType,
+      ocrStatus: 'pending',
+    });
+
+    repository.create.mockResolvedValue(mockDocument);
+
+    await useCase.execute(dto);
+
+    const createdDocument = repository.create.mock.calls[0][0];
+    expect(createdDocument.fileHash).toBeTruthy();
+    expect(createdDocument.fileHash).toHaveLength(64); // SHA-256 produces 64 hex chars
+  });
+
+  it('should set OCR status to pending by default', async () => {
+    const fileBuffer = Buffer.from('pdf content');
+    const dto: UploadDocumentAppDto = {
+      userId: 'user-123',
+      filename: 'document.pdf',
+      fileBuffer,
+      fileSize: fileBuffer.length,
+      mimeType: 'application/pdf',
+    };
+
+    const mockDocument = new Document({
+      id: 'doc-123',
+      userId: dto.userId,
+      filename: dto.filename,
+      r2Key: 'users/user-123/documents/doc-123.pdf',
+      r2Bucket: 'remindy-documents',
+      fileHash: 'mock-hash',
+      fileSize: dto.fileSize,
+      mimeType: dto.mimeType,
+      ocrStatus: 'pending',
+    });
+
+    repository.create.mockResolvedValue(mockDocument);
+
+    const result = await useCase.execute(dto);
+
     expect(result).toEqual(mockDocument);
     expect(quotaService.checkUserQuota).toHaveBeenCalledWith(
       dto.userId,
-      dto.userRole,
+      'freemium', // Default role when not specified
       dto.fileSize,
     );
     expect(repository.create).toHaveBeenCalled();
@@ -98,6 +166,28 @@ describe('UploadDocumentUseCase', () => {
       filename: 'contract.pdf',
       fileBuffer,
       fileSize: 15 * 1024 * 1024, // 15MB (exceeds freemium limit)
+      mimeType: 'application/pdf',
+      subscriptionId: 'sub-123',
+      userRole: 'freemium',
+    };
+
+    quotaService.checkUserQuota.mockRejectedValue(new ForbiddenException('Quota exceeded'));
+
+    repository.create.mockResolvedValue(mockDocument);
+
+    await useCase.execute(dto);
+
+    const createdDocument = repository.create.mock.calls[0][0];
+    expect(createdDocument.contractId).toBe(42);
+  });
+
+  it('should throw error when file size exceeds limit', async () => {
+    const fileBuffer = Buffer.alloc(15 * 1024 * 1024);
+    const dto: UploadDocumentAppDto = {
+      userId: 'user-123',
+      filename: 'large-file.pdf',
+      fileBuffer,
+      fileSize: fileBuffer.length,
       mimeType: 'application/pdf',
       subscriptionId: 'sub-123',
       userRole: 'freemium',

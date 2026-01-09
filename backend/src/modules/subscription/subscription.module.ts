@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { SubscriptionController } from './presentation/controllers/subscription.controller';
 import { SubscriptionEntity } from './infrastructure/persistence/subscription.entity';
@@ -10,30 +10,47 @@ import { DeleteSubscriptionUseCase } from './application/use-cases/delete-subscr
 import { FindSubscriptionUseCase } from './application/use-cases/find-subscription.use-case';
 import { FindAllSubscriptionsUseCase } from './application/use-cases/find-all-subscriptions.use-case';
 import { FindSubscriptionsByPeriodUseCase } from './application/use-cases/find-subscriptions-by-period.use-case';
+import { PauseSubscriptionUseCase } from './application/use-cases/pause-subscription.use-case';
+import { ResumeSubscriptionUseCase } from './application/use-cases/resume-subscription.use-case';
+import { FindSubscriptionEventsUseCase } from './application/use-cases/find-subscription-events.use-case';
+import { SubscriptionEventGeneratorService } from './application/services/subscription-event-generator.service';
+import { EventModule } from '../event/event.module';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([SubscriptionEntity])],
+  imports: [
+    TypeOrmModule.forFeature([SubscriptionEntity]),
+    forwardRef(() => EventModule),
+    forwardRef(() => AuthModule),
+  ],
   controllers: [SubscriptionController],
   providers: [
     {
       provide: SUBSCRIPTION_REPOSITORY,
       useClass: SubscriptionRepository,
     },
+    SubscriptionEventGeneratorService,
     CreateSubscriptionUseCase,
     UpdateSubscriptionUseCase,
     DeleteSubscriptionUseCase,
     FindSubscriptionUseCase,
     FindAllSubscriptionsUseCase,
     FindSubscriptionsByPeriodUseCase,
+    PauseSubscriptionUseCase,
+    ResumeSubscriptionUseCase,
+    FindSubscriptionEventsUseCase,
   ],
   exports: [
     SUBSCRIPTION_REPOSITORY,
+    SubscriptionEventGeneratorService,
     CreateSubscriptionUseCase,
     UpdateSubscriptionUseCase,
     DeleteSubscriptionUseCase,
     FindSubscriptionUseCase,
     FindAllSubscriptionsUseCase,
     FindSubscriptionsByPeriodUseCase,
+    PauseSubscriptionUseCase,
+    ResumeSubscriptionUseCase,
   ],
 })
 export class SubscriptionModule {}

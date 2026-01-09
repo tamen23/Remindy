@@ -9,7 +9,28 @@ jest.mock('expo-router', () => ({
   }),
 }));
 
+// Mock AuthContext
+jest.mock('@/context/AuthContext', () => ({
+  useAuth: () => ({
+    login: jest.fn(),
+    register: jest.fn(),
+    isAuthenticated: false,
+    isLoading: false,
+  }),
+}));
+
+// Mock fetch
+global.fetch = jest.fn(() =>
+  Promise.resolve({
+    ok: true,
+    json: () => Promise.resolve({}),
+  })
+) as jest.Mock;
+
 describe('AuthScreen', () => {
+  beforeEach(() => {
+    (global.fetch as jest.Mock).mockClear();
+  });
   it('renders login mode by default', () => {
     const { getByText } = render(<AuthScreen />);
     expect(getByText('Bienvenue')).toBeTruthy();
@@ -33,6 +54,8 @@ describe('AuthScreen', () => {
     fireEvent.press(getByTestId('toggle-auth-mode'));
     expect(getByText('Créer un compte')).toBeTruthy();
     expect(getByTestId('confirm-password-input')).toBeTruthy();
+    expect(getByTestId('firstName-input')).toBeTruthy();
+    expect(getByTestId('lastName-input')).toBeTruthy();
 
     // Toggle back to login mode
     fireEvent.press(getByTestId('toggle-auth-mode'));
@@ -67,12 +90,23 @@ describe('AuthScreen', () => {
     expect(getByTestId('confirm-password-input')).toBeTruthy();
   });
 
-  it('calls submit button handler', () => {
+  it('handles form submission for registration', async () => {
     const { getByTestId } = render(<AuthScreen />);
+
+    // Switch to register mode
+    fireEvent.press(getByTestId('toggle-auth-mode'));
+
+    // Fill inputs
+    fireEvent.changeText(getByTestId('firstName-input'), 'John');
+    fireEvent.changeText(getByTestId('lastName-input'), 'Doe');
+    fireEvent.changeText(getByTestId('email-input'), 'john@example.com');
+    fireEvent.changeText(getByTestId('password-input'), 'password123');
+    fireEvent.changeText(getByTestId('confirm-password-input'), 'password123');
+
     const submitButton = getByTestId('submit-button');
 
-    fireEvent.press(submitButton);
-    // In a real app, this would trigger navigation
+    // The submit button should be enabled and pressable
     expect(submitButton).toBeTruthy();
+    fireEvent.press(submitButton);
   });
 });

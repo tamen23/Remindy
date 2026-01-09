@@ -3,52 +3,59 @@ import { IsIn, IsOptional } from 'class-validator';
 
 export class CreateRgpdExportDto {
   @ApiPropertyOptional({
-    description: 'Export format',
+    description: "Format du fichier d'export",
     enum: ['json', 'csv'],
     default: 'json',
+    example: 'json',
   })
   @IsOptional()
   @IsIn(['json', 'csv'], { message: 'Format must be json or csv' })
-  format?: string;
+  format?: 'json' | 'csv';
 }
 
 export class RgpdExportResponseDto {
-  @ApiProperty({ description: 'Export ID' })
+  @ApiProperty({ example: 'export-123' })
   id: string;
 
-  @ApiProperty({ description: 'User ID' })
+  @ApiProperty({ example: 'user-123' })
   userId: string;
 
   @ApiProperty({
-    description: 'Export status',
+    example: 'pending',
     enum: ['pending', 'processing', 'completed', 'failed', 'expired'],
   })
   status: string;
 
-  @ApiProperty({ description: 'Export format', enum: ['json', 'csv'] })
+  @ApiProperty({
+    example: 'json',
+    enum: ['json', 'csv'],
+  })
   format: string;
 
-  @ApiPropertyOptional({ description: 'File R2 key' })
+  @ApiPropertyOptional({ example: 'exports/user-123/export-123.json' })
   fileR2Key?: string;
 
-  @ApiPropertyOptional({ description: 'File size in bytes' })
+  @ApiPropertyOptional({ example: 1024000 })
   fileSize?: number;
 
-  @ApiPropertyOptional({ description: 'Signed URL for download' })
+  @ApiPropertyOptional({ example: 'https://...' })
   signedUrl?: string;
 
-  @ApiPropertyOptional({ description: 'URL expiration date' })
+  @ApiPropertyOptional()
   expiresAt?: Date;
 
-  @ApiPropertyOptional({ description: 'Error message if failed' })
+  @ApiPropertyOptional({ example: 'Error message if failed' })
   errorMessage?: string;
 
-  @ApiProperty({ description: 'Who requested the export', enum: ['user', 'admin', 'automated'] })
+  @ApiProperty({
+    example: 'user',
+    enum: ['user', 'admin', 'automated'],
+  })
   requestedBy: string;
 
-  @ApiProperty({ description: 'Request date' })
+  @ApiProperty()
   createdAt: Date;
 
-  @ApiPropertyOptional({ description: 'Completion date' })
+  @ApiPropertyOptional()
   completedAt?: Date;
 }

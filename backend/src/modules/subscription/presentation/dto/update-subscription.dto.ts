@@ -6,13 +6,14 @@ import {
   IsDateString,
   IsOptional,
   IsInt,
+  IsUUID,
   Matches,
 } from 'class-validator';
 import type { SubscriptionFrequency, SubscriptionStatus } from '../../domain/subscription.entity';
 
 export class UpdateSubscriptionDto {
   @ApiProperty({
-    description: 'ID de la catégorie de contrat (optionnel)',
+    description: 'ID de la catégorie de contrat (optionnel, deprecated - use categoryId)',
     example: 1,
     required: false,
   })
@@ -21,7 +22,16 @@ export class UpdateSubscriptionDto {
   contractId?: number;
 
   @ApiProperty({
-    description: 'Nom de l\'abonnement',
+    description: 'ID de la catégorie (optionnel)',
+    example: '123e4567-e89b-12d3-a456-426614174000',
+    required: false,
+  })
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string;
+
+  @ApiProperty({
+    description: "Nom de l'abonnement",
     example: 'Netflix Premium HD',
     maxLength: 255,
     required: false,
@@ -31,7 +41,7 @@ export class UpdateSubscriptionDto {
   name?: string;
 
   @ApiProperty({
-    description: 'Montant de l\'abonnement',
+    description: "Montant de l'abonnement",
     example: 17.99,
     type: Number,
     required: false,
@@ -52,16 +62,16 @@ export class UpdateSubscriptionDto {
 
   @ApiProperty({
     description: 'Fréquence de facturation',
-    enum: ['weekly', 'monthly', 'quarterly', 'yearly'],
+    enum: ['one-time', 'weekly', 'monthly', 'quarterly', 'yearly'],
     example: 'monthly',
     required: false,
   })
   @IsOptional()
-  @IsEnum(['weekly', 'monthly', 'quarterly', 'yearly'])
+  @IsEnum(['one-time', 'weekly', 'monthly', 'quarterly', 'yearly'])
   frequency?: SubscriptionFrequency;
 
   @ApiProperty({
-    description: 'Date de début de l\'abonnement',
+    description: "Date de début de l'abonnement",
     example: '2025-01-01',
     type: String,
     required: false,
@@ -71,7 +81,7 @@ export class UpdateSubscriptionDto {
   startDate?: string;
 
   @ApiProperty({
-    description: 'Prochaine date d\'échéance',
+    description: "Prochaine date d'échéance",
     example: '2025-02-01',
     required: false,
     type: String,
@@ -81,7 +91,7 @@ export class UpdateSubscriptionDto {
   nextDueDate?: string;
 
   @ApiProperty({
-    description: 'Date de début de la période d\'essai',
+    description: "Date de début de la période d'essai",
     example: '2025-01-01',
     required: false,
     type: String,
@@ -91,7 +101,7 @@ export class UpdateSubscriptionDto {
   trialStartDate?: string;
 
   @ApiProperty({
-    description: 'Date de fin de la période d\'essai',
+    description: "Date de fin de la période d'essai",
     example: '2025-02-01',
     required: false,
     type: String,
@@ -101,7 +111,7 @@ export class UpdateSubscriptionDto {
   trialEndDate?: string;
 
   @ApiProperty({
-    description: 'Statut de l\'abonnement',
+    description: "Statut de l'abonnement",
     enum: ['active', 'paused', 'cancelled', 'trial'],
     example: 'active',
     required: false,
@@ -122,7 +132,7 @@ export class UpdateSubscriptionDto {
   color?: string;
 
   @ApiProperty({
-    description: 'Notes sur l\'abonnement',
+    description: "Notes sur l'abonnement",
     example: 'Abonnement familial partagé avec 3 personnes',
     required: false,
   })

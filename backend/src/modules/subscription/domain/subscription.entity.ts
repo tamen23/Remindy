@@ -1,10 +1,11 @@
-export type SubscriptionFrequency = 'weekly' | 'monthly' | 'quarterly' | 'yearly';
+export type SubscriptionFrequency = 'one-time' | 'weekly' | 'monthly' | 'quarterly' | 'yearly';
 export type SubscriptionStatus = 'active' | 'paused' | 'cancelled' | 'trial';
 
 export interface SubscriptionProps {
   id?: string;
   userId: string;
   contractId?: number;
+  categoryId?: string;
   name: string;
   amount: number;
   currency: string;
@@ -26,6 +27,7 @@ export class Subscription {
   private readonly _id?: string;
   private _userId: string;
   private _contractId?: number;
+  private _categoryId?: string;
   private _name: string;
   private _amount: number;
   private _currency: string;
@@ -46,6 +48,7 @@ export class Subscription {
     this._id = props.id;
     this._userId = props.userId;
     this._contractId = props.contractId;
+    this._categoryId = props.categoryId;
     this._name = props.name;
     this._amount = props.amount;
     this._currency = props.currency;
@@ -76,6 +79,10 @@ export class Subscription {
 
   get contractId(): number | undefined {
     return this._contractId;
+  }
+
+  get categoryId(): string | undefined {
+    return this._categoryId;
   }
 
   get name(): string {
@@ -160,9 +167,9 @@ export class Subscription {
       throw new Error('Currency must be a valid ISO 4217 code (3 characters)');
     }
 
-    const validFrequencies: SubscriptionFrequency[] = ['weekly', 'monthly', 'quarterly', 'yearly'];
+    const validFrequencies: SubscriptionFrequency[] = ['one-time', 'weekly', 'monthly', 'quarterly', 'yearly'];
     if (!validFrequencies.includes(this._frequency)) {
-      throw new Error('Invalid frequency. Must be: weekly, monthly, quarterly, or yearly');
+      throw new Error('Invalid frequency. Must be: one-time, weekly, monthly, quarterly, or yearly');
     }
 
     const validStatuses: SubscriptionStatus[] = ['active', 'paused', 'cancelled', 'trial'];
@@ -207,9 +214,9 @@ export class Subscription {
   }
 
   public updateFrequency(newFrequency: SubscriptionFrequency): void {
-    const validFrequencies: SubscriptionFrequency[] = ['weekly', 'monthly', 'quarterly', 'yearly'];
+    const validFrequencies: SubscriptionFrequency[] = ['one-time', 'weekly', 'monthly', 'quarterly', 'yearly'];
     if (!validFrequencies.includes(newFrequency)) {
-      throw new Error('Invalid frequency. Must be: weekly, monthly, quarterly, or yearly');
+      throw new Error('Invalid frequency. Must be: one-time, weekly, monthly, quarterly, or yearly');
     }
     this._frequency = newFrequency;
     this.recalculateNextDueDate();
@@ -254,6 +261,10 @@ export class Subscription {
     this._contractId = contractId;
   }
 
+  public updateCategoryId(categoryId?: string): void {
+    this._categoryId = categoryId;
+  }
+
   public pause(): void {
     this._status = 'paused';
   }
@@ -285,21 +296,27 @@ export class Subscription {
     const date = new Date(this._startDate);
 
     switch (this._frequency) {
+      case 'one-time':
+        // For one-time purchases, next due date is same as start date
+        this._nextDueDate = date;
+        break;
       case 'weekly':
         date.setDate(date.getDate() + 7);
+        this._nextDueDate = date;
         break;
       case 'monthly':
         date.setMonth(date.getMonth() + 1);
+        this._nextDueDate = date;
         break;
       case 'quarterly':
         date.setMonth(date.getMonth() + 3);
+        this._nextDueDate = date;
         break;
       case 'yearly':
         date.setFullYear(date.getFullYear() + 1);
+        this._nextDueDate = date;
         break;
     }
-
-    this._nextDueDate = date;
   }
 
   public toJSON(): SubscriptionProps {
@@ -307,6 +324,7 @@ export class Subscription {
       id: this._id,
       userId: this._userId,
       contractId: this._contractId,
+      categoryId: this._categoryId,
       name: this._name,
       amount: this._amount,
       currency: this._currency,

@@ -3,6 +3,7 @@ import type { SubscriptionFrequency, SubscriptionStatus } from '../../domain/sub
 export interface CreateSubscriptionAppDto {
   userId: string;
   contractId?: number;
+  categoryId?: string;
   name: string;
   amount: number;
   currency: string;
@@ -14,4 +15,8 @@ export interface CreateSubscriptionAppDto {
   status: SubscriptionStatus;
   color?: string;
   notes?: string;
+  // Options de génération d'événements
+  generateEvents?: boolean;
+  eventsToGenerate?: number;
+  timezone?: string;
 }

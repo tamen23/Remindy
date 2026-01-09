@@ -14,6 +14,18 @@ export class EventRepository implements IEventRepository {
     private readonly repository: Repository<EventEntity>,
   ) {}
 
+  async create(event: Event): Promise<Event> {
+    const entity = EventMapper.toPersistence(event);
+    const saved = await this.repository.save(entity);
+    return EventMapper.toDomain(saved);
+  }
+
+  async createMany(events: Event[]): Promise<Event[]> {
+    const entities = events.map(event => EventMapper.toPersistence(event));
+    const saved = await this.repository.save(entities);
+    return EventMapper.toDomainArray(saved);
+  }
+
   async findById(id: string): Promise<Event | null> {
     const entity = await this.repository.findOne({
       where: { id },
@@ -75,6 +87,14 @@ export class EventRepository implements IEventRepository {
     return EventMapper.toDomainArray(entities);
   }
 
+  async findBySubscriptionId(subscriptionId: string): Promise<Event[]> {
+    const entities = await this.repository.find({
+      where: { subscriptionId },
+      order: { startsAt: 'ASC' },
+    });
+    return EventMapper.toDomainArray(entities);
+  }
+
   async update(id: string, event: Event): Promise<Event | null> {
     const existing = await this.repository.findOne({ where: { id } });
 
@@ -97,5 +117,19 @@ export class EventRepository implements IEventRepository {
   async softDelete(id: string): Promise<boolean> {
     const result = await this.repository.softDelete(id);
     return (result.affected ?? 0) > 0;
+  }
+
+  async updateFutureEventsStatus(subscriptionId: string, newStatus: string): Promise<number> {
+    const now = new Date();
+    const result = await this.repository
+      .createQueryBuilder()
+      .update(EventEntity)
+      .set({ status: newStatus as any })
+      .where('subscriptionId = :subscriptionId', { subscriptionId })
+      .andWhere('startsAt > :now', { now })
+      .andWhere('status = :scheduledStatus', { scheduledStatus: 'scheduled' })
+      .execute();
+
+    return result.affected ?? 0;
   }
 }

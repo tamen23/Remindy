@@ -8,7 +8,10 @@ export const typeOrmAsyncConfig: TypeOrmModuleAsyncOptions = {
     const nodeEnv: string | undefined = configService.get('NODE_ENV') || 'development';
     const isDevelopment: boolean = nodeEnv === 'development';
     const isTest: boolean = nodeEnv === 'test';
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const isStaging: boolean = nodeEnv === 'staging';
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const isProduction: boolean = nodeEnv === 'production';
     const databaseUrl: string | undefined =
       configService.get('DATABASE_URL') ||
@@ -21,12 +24,12 @@ export const typeOrmAsyncConfig: TypeOrmModuleAsyncOptions = {
       url: databaseUrl,
       ssl: !isTest,
       autoLoadEntities: true,
-      synchronize: false, // Disable synchronize to avoid conflicts with existing data
+      synchronize: false,
       logging: isDevelopment,
       retryAttempts: 3,
       retryDelay: 3000,
       migrations: ['dist/infrastructure/database/migrations/*.js'],
-      migrationsRun: false, // Don't run migrations automatically in tests
+      migrationsRun: false,
     };
   },
 };

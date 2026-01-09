@@ -19,7 +19,9 @@ import {
   StreamableFile,
   Header,
   NotFoundException,
+  Req,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiTags,
@@ -53,10 +55,9 @@ import { QuotaService } from '../../application/services/quota.service';
 import { InMemoryQueueService } from '../../infrastructure/queue/in-memory-queue.service';
 
 @ApiTags('Documents')
-// @ApiBearerAuth() // ⚠️ TEMPORARILY DISABLED FOR TESTING - RE-ENABLE BEFORE PRODUCTION
+@ApiBearerAuth()
 @Controller('documents')
-// @UseGuards(JwtAuthGuard, ThrottlerGuard) // ⚠️ JWT AUTH DISABLED FOR TESTING
-@UseGuards(ThrottlerGuard)
+@UseGuards(JwtAuthGuard, ThrottlerGuard)
 export class DocumentController {
   constructor(
     private readonly uploadDocumentUseCase: UploadDocumentUseCase,
@@ -69,12 +70,8 @@ export class DocumentController {
     private readonly documentRepository: IDocumentRepository,
     private readonly quotaService: QuotaService,
     private readonly queueService: InMemoryQueueService,
-  ) { }
+  ) {}
 
-  // ⚠️ TEMPORARY HELPER FOR TESTING WITHOUT AUTH - REMOVE BEFORE PRODUCTION
-  private getTestUserId(): string {
-    return '00000000-0000-0000-0000-000000000001';
-  }
 
   @Post('upload')
   @HttpCode(HttpStatus.CREATED)
@@ -110,29 +107,48 @@ export class DocumentController {
   })
   @ApiResponse({ status: 400, description: 'Fichier invalide ou trop volumineux' })
   async upload(
-    @UploadedFile(
-      new ParseFilePipe({
-        validators: [
-          new MaxFileSizeValidator({ maxSize: 10 * 1024 * 1024 }), // 10MB
-          new FileTypeValidator({
-            fileType: /(pdf|jpeg|jpg|png|gif|bmp|tiff|webp)$/,
-          }),
-        ],
-      }),
-    )
+    @Req() req: Request,
+    @UploadedFile()
     file: Express.Multer.File,
-    // @CurrentUser('id') userId: string, // Disabled for testing
+    @CurrentUser('id') userId: string,
     @Body('subscription_id') subscriptionId?: string,
     @Body('contract_id') contractId?: string,
-    // @CurrentUser('role') userRole?: string, // Disabled for testing
+    @CurrentUser('role') userRole?: string,
   ): Promise<DocumentResponseDto> {
+    console.log('[DocumentController] Upload request received');
+    console.log('[DocumentController] File:', file ? {
+      originalname: file.originalname,
+      mimetype: file.mimetype,
+      size: file.size,
+    } : 'NO FILE');
+    console.log('[DocumentController] Body:', { subscriptionId, contractId });
+
     if (!file) {
+      console.error('[DocumentController] No file uploaded!');
       throw new BadRequestException('File is required');
     }
 
-    // ⚠️ TEMPORARY: Hardcoded userId for testing without auth (must be valid UUID)
-    const userId = '00000000-0000-0000-0000-000000000001';
-    const userRole = 'freemium';
+    // Manual validation
+    const allowedMimeTypes = [
+      'application/pdf',
+      'image/jpeg',
+      'image/jpg',
+      'image/png',
+      'image/gif',
+      'image/bmp',
+      'image/tiff',
+      'image/webp',
+    ];
+
+    if (!allowedMimeTypes.includes(file.mimetype)) {
+      throw new BadRequestException(
+        `Invalid file type: ${file.mimetype}. Allowed types: PDF, JPEG, PNG, GIF, BMP, TIFF, WEBP`,
+      );
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      throw new BadRequestException('File size exceeds 10MB limit');
+    }
 
     const appDto: UploadDocumentAppDto = {
       userId,
@@ -144,7 +160,6 @@ export class DocumentController {
       contractId: contractId ? parseInt(contractId, 10) : undefined,
     };
 
-    // Normaliser le rôle utilisateur (par défaut: freemium)
     const role = (userRole as 'freemium' | 'premium' | 'admin') || 'freemium';
 
     const document = await this.uploadDocumentUseCase.execute(appDto, role);
@@ -247,7 +262,10 @@ export class DocumentController {
   @ApiParam({ name: 'id', description: 'ID du document' })
   @ApiResponse({ status: 204, description: 'Document supprimé avec succès' })
   @ApiResponse({ status: 404, description: 'Document non trouvé' })
-  async delete(@Param('id') id: string, @CurrentUser('id') userId: string): Promise<void> {
+  async delete(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ): Promise<void> {
     await this.deleteDocumentUseCase.execute(id, userId);
   }
 
@@ -282,22 +300,18 @@ export class DocumentController {
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
   ): Promise<StreamableFile> {
-    // Récupérer le document depuis la BDD
     const document = await this.documentRepository.findById(id);
 
     if (!document) {
       throw new NotFoundException(`Document with ID ${id} not found`);
     }
 
-    // Vérifier que le document appartient à l'utilisateur
     if (document.userId !== userId) {
       throw new NotFoundException(`Document with ID ${id} not found`);
     }
 
-    // Télécharger le fichier depuis R2
     const fileBuffer = await this.r2Service.downloadFile(document.r2Key);
 
-    // Retourner le fichier en stream
     return new StreamableFile(fileBuffer, {
       type: document.mimeType,
       disposition: `attachment; filename="${document.filename}"`,
@@ -379,7 +393,7 @@ export class DocumentController {
   async getJobStatus(@Param('jobId') jobId: string): Promise<any> {
     try {
       return await this.queueService.getJobStatus(jobId);
-    } catch (error) {
+    } catch {
       throw new NotFoundException(`Job ${jobId} not found`);
     }
   }

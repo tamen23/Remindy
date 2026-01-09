@@ -11,7 +11,7 @@ require('dotenv').config();
 
 // Parse command line arguments
 const role = process.argv[2] || 'premium';
-const userId = parseInt(process.argv[3]) || 1;
+const userId = process.argv[3] || '00000000-0000-0000-0000-000000000001';
 
 // Validate role
 const validRoles = ['free', 'premium', 'admin'];
@@ -22,8 +22,8 @@ if (!validRoles.includes(role)) {
 }
 
 // JWT secret from environment or default
-const jwtSecret = process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-this-in-production';
-const expiresIn = process.env.JWT_EXPIRES_IN || '24h';
+const jwtSecret = process.env.JWT_ACCESS_TOKEN_SECRET || 'your-super-secret-jwt-key-change-this-in-production';
+const expiresIn = process.env.JWT_ACCESS_TOKEN_EXPIRATION || '24h';
 
 // Create payload
 const payload = {

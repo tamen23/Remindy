@@ -9,13 +9,19 @@ import { typeOrmAsyncConfig } from './infrastructure/config/database.config';
 import { InfrastructureModule } from './infrastructure/infrastructure.module';
 import { UsersModule } from './modules/user/user.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { RolesModule } from './modules/roles/roles.module';
 import { SubscriptionModule } from './modules/subscription/subscription.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { EventModule } from './modules/event/event.module';
+import { EventSeriesModule } from './modules/event-series/event-series.module';
 import { DocumentModule } from './modules/document/document.module';
 import { FolderModule } from './modules/folder/folder.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { NotificationModule } from './modules/notification/notification.module';
+import { ReminderModule } from './modules/reminder/reminder.module';
+import { CategoryModule } from './modules/category/category.module';
+import { SchedulerModule } from './modules/scheduler/scheduler.module';
+import { SeedModule } from './modules/seed/seed.module';
 
 @Module({
   imports: [
@@ -42,13 +48,19 @@ import { NotificationModule } from './modules/notification/notification.module';
     InfrastructureModule,
     AuthModule,
     UsersModule,
+    RolesModule,
     SubscriptionModule,
+    CategoryModule,
     EventModule,
+    EventSeriesModule,
     DocumentModule,
     FolderModule,
     StorageModule,
     NotificationModule,
+    ReminderModule,
     AuditModule,
+    SchedulerModule,
+    SeedModule,
   ],
   controllers: [AppController],
   providers: [AppService],

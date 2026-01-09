@@ -9,6 +9,11 @@ import { SubscriptionFilterAppDto } from '../../application/dto/subscription-fil
 
 export class SubscriptionPresentationMapper {
   static toCreateAppDto(dto: CreateSubscriptionDto): CreateSubscriptionAppDto {
+    // userId is required - should be injected by controller from JWT token
+    if (!dto.userId) {
+      throw new Error('userId is required for creating subscriptions');
+    }
+
     const startDate = new Date(dto.startDate);
     const nextDueDate = dto.nextDueDate
       ? new Date(dto.nextDueDate)
@@ -17,6 +22,7 @@ export class SubscriptionPresentationMapper {
     return {
       userId: dto.userId,
       contractId: dto.contractId,
+      categoryId: dto.categoryId,
       name: dto.name,
       amount: dto.amount,
       currency: dto.currency ?? 'EUR',
@@ -28,12 +34,16 @@ export class SubscriptionPresentationMapper {
       status: dto.status ?? 'active',
       color: dto.color,
       notes: dto.notes,
+      generateEvents: dto.generateEvents ?? true,
+      eventsToGenerate: dto.eventsToGenerate ?? 12,
+      timezone: dto.timezone ?? 'Europe/Paris',
     };
   }
 
   static toUpdateAppDto(dto: UpdateSubscriptionDto): UpdateSubscriptionAppDto {
     return {
       contractId: dto.contractId,
+      categoryId: dto.categoryId,
       name: dto.name,
       amount: dto.amount,
       currency: dto.currency,
@@ -64,6 +74,7 @@ export class SubscriptionPresentationMapper {
     response.id = subscription.id!;
     response.userId = subscription.userId;
     response.contractId = subscription.contractId;
+    response.categoryId = subscription.categoryId;
     response.name = subscription.name;
     response.amount = subscription.amount;
     response.currency = subscription.currency;
@@ -87,10 +98,12 @@ export class SubscriptionPresentationMapper {
 
   private static calculateNextDueDate(
     startDate: Date,
-    frequency: 'weekly' | 'monthly' | 'quarterly' | 'yearly',
+    frequency: 'one-time' | 'weekly' | 'monthly' | 'quarterly' | 'yearly',
   ): Date {
     const date = new Date(startDate);
     switch (frequency) {
+      case 'one-time':
+        return date;
       case 'weekly':
         date.setDate(date.getDate() + 7);
         break;
