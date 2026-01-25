@@ -1,11 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, StyleSheet } from 'react-native';
 
-
-export default function StatsScreen() {
-
+export default function StatisticsScreen() {
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Statistiques</Text>
         <Text style={styles.headerSubtitle}>
@@ -13,20 +11,27 @@ export default function StatsScreen() {
         </Text>
       </View>
       <View style={styles.content}>
-        <Text style={styles.placeholder}>Pas de statistiques pour le moment</Text>
+        <View style={styles.placeholderCard}>
+          <Text style={styles.placeholderText}>
+            Page Statistiques en construction
+          </Text>
+          <Text style={styles.placeholderSubtext}>
+            Les fonctionnalités de statistiques seront bientôt disponibles
+          </Text>
+        </View>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1a1a3e',
+    backgroundColor: '#11112A',
   },
   header: {
     padding: 20,
-    backgroundColor: '#1a1a3e',
+    backgroundColor: '#11112A',
   },
   headerTitle: {
     fontSize: 28,
@@ -36,16 +41,30 @@ const styles = StyleSheet.create({
   },
   headerSubtitle: {
     fontSize: 16,
-    color: '#e0e0e0',
+    color: '#e0e7ff',
   },
   content: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
     padding: 16,
   },
-  placeholder: {
+  placeholderCard: {
+    backgroundColor: '#2a2a5e',
+    borderRadius: 12,
+    padding: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 40,
+  },
+  placeholderText: {
     fontSize: 18,
+    fontWeight: '600',
     color: '#fff',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  placeholderSubtext: {
+    fontSize: 14,
+    color: '#9ca3af',
+    textAlign: 'center',
   },
 });
