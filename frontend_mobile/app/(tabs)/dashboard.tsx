@@ -257,7 +257,7 @@ export default function DashboardScreen() {
 
         <Button
           onPress={() => setCategoriesOpen(!categoriesOpen)}
-          label={selectedCategory || "Catégories"}
+          label={categories.find(c => c.id === selectedCategory)?.name || "Catégories"}
           isOpen={categoriesOpen}
         />
 
@@ -284,7 +284,7 @@ export default function DashboardScreen() {
                     key={category.id}
                     style={styles.categoryItem}
                     onPress={() => {
-                      setSelectedCategory(category.name);
+                      setSelectedCategory(category.id);
                       setCategoriesOpen(false);
                     }}
                     activeOpacity={0.7}

@@ -56,6 +56,9 @@ export function useDashboard() {
     if (isNaN(referenceDate.getTime())) return [];
 
     let filteredEvents = events.filter((event) => {
+      if (selectedCategory) {
+        if (event.subscription?.categoryId !== selectedCategory) return false;
+      }
       if (!event.dueDate) return false;
       const eventDate = new Date(event.dueDate);
       if (isNaN(eventDate.getTime())) return false;
@@ -113,6 +116,9 @@ export function useDashboard() {
   // Filter events by selected date
   const getEventsForDate = (date: string): Event[] => {
     return events.filter((event) => {
+      if (selectedCategory) {
+        if (event.subscription?.categoryId !== selectedCategory) return false;
+      }
       if (!event.dueDate) return false;
       try {
         const eventDateObj = new Date(event.dueDate);
@@ -125,12 +131,10 @@ export function useDashboard() {
     });
   };
 
-  // Filter events by category
-  const getEventsByCategory = (categoryName: string | null): Event[] => {
-    if (!categoryName) return events;
-    return events.filter((event) =>
-      event.subscription?.category?.name === categoryName
-    );
+  // Filter events by category ID
+  const getEventsByCategory = (categoryId: string | null): Event[] => {
+    if (!categoryId) return events;
+    return events.filter((event) => event.subscription?.categoryId === categoryId);
   };
 
   return {
