@@ -290,7 +290,7 @@ export default function DashboardScreen() {
                     activeOpacity={0.7}
                   >
                     <Text style={styles.categoryText}>
-                      {category.icon} {category.name}
+                      {category.name}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -392,7 +392,7 @@ export default function DashboardScreen() {
                     </View>
                   </View>
                   <Text style={styles.expenseAmount}>
-                    {event.subscription?.amount ? `${event.subscription.amount}€` : '-'}
+                    {event.amount ? `${event.amount.toFixed(2)}€` : (event.subscription?.amount ? `${event.subscription.amount.toFixed(2)}€` : '-')}
                   </Text>
                 </View>
               ))}

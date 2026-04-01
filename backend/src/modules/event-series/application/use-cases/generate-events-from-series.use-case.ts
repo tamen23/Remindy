@@ -131,12 +131,14 @@ export class GenerateEventsFromSeriesUseCase {
     // Generate next N occurrences from now
     const now = new Date();
 
-    // For getting multiple occurrences, we need to use all() with count
-    const allOccurrences = rruleSet.all((date, i) => {
-      return i < count && date >= now;
+    const result: Date[] = [];
+    rruleSet.all(date => {
+      if (date < now) return true; // Skip past dates
+      result.push(date);
+      return result.length < count; // Continue until we have enough
     });
 
-    return allOccurrences.map(date => ({
+    return result.map(date => ({
       subscriptionId: eventSeries.subscriptionId,
       eventSeriesId: eventSeries.id!,
       startsAt: date,

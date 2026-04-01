@@ -117,18 +117,18 @@ export class CategoryController {
   }
 
   @Put(':id')
-  @ApiOperation({ summary: 'Update a category (only user own categories)' })
+  @ApiOperation({ summary: 'Update a category (creates a personal copy if system category)' })
   @ApiParam({ name: 'id', description: 'Category ID' })
   @ApiResponse({
     status: 200,
-    description: 'Category updated successfully',
+    description: 'Category updated successfully (or cloned if system category)',
     type: CategoryResponseDto,
   })
   @ApiResponse({ status: 404, description: 'Category not found' })
   @ApiResponse({ status: 400, description: 'Invalid data' })
   @ApiResponse({
     status: 403,
-    description: 'Cannot modify system categories or other users categories',
+    description: 'Cannot modify other users categories',
   })
   async update(
     @Req() req: Request,
@@ -140,8 +140,8 @@ export class CategoryController {
     const userId = user.userId;
 
     const appDto = CategoryPresentationMapper.toUpdateAppDto(updateDto);
-    const category = await this.updateCategoryUseCase.execute(id, appDto, userId);
-    return CategoryPresentationMapper.toResponseDto(category);
+    const result = await this.updateCategoryUseCase.execute(id, appDto, userId);
+    return CategoryPresentationMapper.toResponseDto(result.category);
   }
 
   @Delete(':id')

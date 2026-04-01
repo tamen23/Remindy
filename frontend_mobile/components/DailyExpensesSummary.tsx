@@ -12,9 +12,7 @@ export const DailyExpensesSummary: React.FC<DailyExpensesSummaryProps> = ({ date
     if (!date) return null;
 
     const totalAmount = events.reduce((sum, event) => {
-        // Only count if there is a subscription attached
-        // You might also want to filter by status if needed (e.g., only PENDING or COMPLETED)
-        return sum + (event.subscription?.amount || 0);
+        return sum + (event.amount || event.subscription?.amount || 0);
     }, 0);
 
     // Format date for display (e.g., "2 janvier 2025")

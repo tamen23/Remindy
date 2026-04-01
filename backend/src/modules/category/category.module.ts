@@ -9,6 +9,7 @@ import { UpdateCategoryUseCase } from './application/use-cases/update-category.u
 import { DeleteCategoryUseCase } from './application/use-cases/delete-category.use-case';
 import { FindCategoryByIdUseCase } from './application/use-cases/find-category-by-id.use-case';
 import { FindAllCategoriesUseCase } from './application/use-cases/find-all-categories.use-case';
+import { CloneCategoryUseCase } from './application/use-cases/clone-category.use-case';
 
 @Module({
   imports: [TypeOrmModule.forFeature([CategoryEntity])],
@@ -23,6 +24,7 @@ import { FindAllCategoriesUseCase } from './application/use-cases/find-all-categ
     DeleteCategoryUseCase,
     FindCategoryByIdUseCase,
     FindAllCategoriesUseCase,
+    CloneCategoryUseCase,
   ],
   exports: [
     CATEGORY_REPOSITORY,
@@ -31,6 +33,7 @@ import { FindAllCategoriesUseCase } from './application/use-cases/find-all-categ
     DeleteCategoryUseCase,
     FindCategoryByIdUseCase,
     FindAllCategoriesUseCase,
+    CloneCategoryUseCase,
   ],
 })
 export class CategoryModule {}

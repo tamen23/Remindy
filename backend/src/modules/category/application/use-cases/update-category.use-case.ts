@@ -4,6 +4,11 @@ import { CATEGORY_REPOSITORY } from '../ports/category.repository.interface';
 import { Category } from '../../domain/category.entity';
 import { UpdateCategoryAppDto } from '../dto/update-category-app.dto';
 
+export interface UpdateCategoryResult {
+  category: Category;
+  wasCloned: boolean;
+}
+
 @Injectable()
 export class UpdateCategoryUseCase {
   constructor(
@@ -11,16 +16,37 @@ export class UpdateCategoryUseCase {
     private readonly categoryRepository: ICategoryRepository,
   ) {}
 
-  async execute(id: string, dto: UpdateCategoryAppDto, userId?: string): Promise<Category> {
+  async execute(
+    id: string,
+    dto: UpdateCategoryAppDto,
+    userId?: string,
+  ): Promise<UpdateCategoryResult> {
     const existingCategory = await this.categoryRepository.findById(id);
 
     if (!existingCategory) {
       throw new NotFoundException(`Category with ID ${id} not found`);
     }
 
-    // System categories cannot be modified
+    // If it's a system category, clone it instead of modifying
     if (existingCategory.isSystemCategory()) {
-      throw new ForbiddenException('System categories cannot be modified');
+      if (!userId) {
+        throw new ForbiddenException('User ID is required to clone system categories');
+      }
+
+      // Create a new user-owned category with the updated values
+      const clonedCategory = new Category({
+        name: dto.name !== undefined ? dto.name : existingCategory.name,
+        icon: dto.icon !== undefined ? dto.icon : existingCategory.icon,
+        color: dto.color !== undefined ? dto.color : existingCategory.color,
+        userId: userId,
+        isSystem: false,
+      });
+
+      const savedCategory = await this.categoryRepository.create(clonedCategory);
+      return {
+        category: savedCategory,
+        wasCloned: true,
+      };
     }
 
     // Users can only modify their own categories
@@ -28,7 +54,7 @@ export class UpdateCategoryUseCase {
       throw new ForbiddenException('You can only modify your own categories');
     }
 
-    // Apply updates
+    // Apply updates to user-owned category
     if (dto.name !== undefined) {
       existingCategory.updateName(dto.name);
     }
@@ -47,6 +73,9 @@ export class UpdateCategoryUseCase {
       throw new NotFoundException(`Category with ID ${id} not found`);
     }
 
-    return updatedCategory;
+    return {
+      category: updatedCategory,
+      wasCloned: false,
+    };
   }
 }

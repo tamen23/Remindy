@@ -121,6 +121,7 @@ export interface UpdateSubscriptionRequest {
 export interface Event {
   id: string;
   title: string;
+  amount: number; // Added missing amount
   description?: string;
   dueDate: string;
   status: 'PENDING' | 'COMPLETED' | 'RESCHEDULED';

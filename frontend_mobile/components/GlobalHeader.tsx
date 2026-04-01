@@ -103,7 +103,13 @@ export default function GlobalHeader() {
 
                             <View style={styles.separator} />
 
-                            <TouchableOpacity style={styles.menuItem}>
+                            <TouchableOpacity 
+                                style={styles.menuItem}
+                                onPress={() => {
+                                    closeProfileMenu();
+                                    router.push('/categories');
+                                }}
+                            >
                                 <Text style={styles.menuItemText}>Catégories</Text>
                             </TouchableOpacity>
 

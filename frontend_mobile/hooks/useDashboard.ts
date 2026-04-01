@@ -93,21 +93,32 @@ export function useDashboard() {
       }
     });
 
-    // Post-processing for 'year' to deduplicate ONLY 'one-time' subscriptions
+    // Post-processing for 'year' to aggregate events by subscription
     if (period === 'year') {
-      const seenOneTimeSubscriptions = new Set<string>();
-      return filteredEvents.filter((event) => {
-        // If it's a one-time subscription, we only want to show it once per year
-        if (event.subscription?.frequency === 'one-time' && event.subscription.id) {
-          if (seenOneTimeSubscriptions.has(event.subscription.id)) {
-            return false;
-          }
-          seenOneTimeSubscriptions.add(event.subscription.id);
-          return true;
+      const aggregates: Record<string, Event & { totalAmount: number }> = {};
+      
+      filteredEvents.forEach(event => {
+        const subId = event.subscriptionId || 'manual-' + event.title;
+        if (!aggregates[subId]) {
+          aggregates[subId] = {
+            ...event,
+            totalAmount: event.amount || event.subscription?.amount || 0
+          };
+        } else {
+          aggregates[subId].totalAmount += (event.amount || event.subscription?.amount || 0);
         }
-        // For all other frequencies (monthly, weekly, etc.), show all occurrences
-        return true;
       });
+      
+      return Object.values(aggregates).map(agg => ({
+        ...agg,
+        // Override the subscription amount with our calculated total for display purposes
+        subscription: agg.subscription ? {
+          ...agg.subscription,
+          amount: agg.totalAmount
+        } : undefined,
+        // Also update event amount just in case
+        amount: agg.totalAmount
+      })) as Event[];
     }
 
     return filteredEvents;
