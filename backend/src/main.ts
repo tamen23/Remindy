@@ -53,10 +53,11 @@ async function bootstrap(): Promise<void> {
 
   const document: OpenAPIObject = SwaggerModule.createDocument(app, config as OpenAPIObject);
 
-  SwaggerModule.setup('api', app, document);
+  SwaggerModule.setup('api' +
+      '', app, document);
 
-  await app.listen(3000);
-  console.log(`Listening on URL ${await app.getUrl()}`);
+  await app.listen(3000, '0.0.0.0');
+  console.log(`Listening on URL http://0.0.0.0:3000`);
 }
 
 bootstrap().catch(err => {
