@@ -22,6 +22,7 @@ import { ReminderModule } from './modules/reminder/reminder.module';
 import { CategoryModule } from './modules/category/category.module';
 import { SchedulerModule } from './modules/scheduler/scheduler.module';
 import { SeedModule } from './modules/seed/seed.module';
+import { StatisticsModule } from './modules/statistics/statistics.module';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { SeedModule } from './modules/seed/seed.module';
     AuditModule,
     SchedulerModule,
     SeedModule,
+    StatisticsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
