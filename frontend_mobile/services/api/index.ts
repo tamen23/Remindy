@@ -14,6 +14,7 @@ export { default as subscriptionService } from './subscription.service';
 export { default as userService } from './user.service';
 export { default as eventService } from './event.service';
 export { default as documentService } from './document.service';
+export { default as statisticsService } from './statistics.service';
 
 // Export types
 export * from './types';
