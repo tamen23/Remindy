@@ -1,34 +1,91 @@
 # Remindy
 
-Application de gestion de rappels avec backend NestJS et application mobile React Native.
+> A personal-finance app that turns receipts and reminders into a clear view of your spending — with a NestJS API, a React Native mobile app, and a web admin panel.
 
-## Structure du projet
+**Epitech MSc Pro — T-ESP (End-of-Studies / group project).**
+
+Remindy helps users track expenses and financial reminders. It is a full three-tier
+system: a **NestJS** REST API backed by **PostgreSQL**, a **React Native (Expo)**
+mobile application, and a **React (Vite)** administration interface.
+
+---
+
+## Table of contents
+
+- [Tech stack](#tech-stack)
+- [Project structure](#project-structure)
+- [Prerequisites](#prerequisites)
+- [Quick start](#quick-start)
+- [Backend setup](#backend-setup)
+- [Mobile app setup](#mobile-app-setup)
+- [Admin panel setup](#admin-panel-setup)
+- [API documentation](#api-documentation)
+- [Testing](#testing)
+- [Team](#team)
+
+---
+
+## Tech stack
+
+| Component        | Technologies |
+|------------------|--------------|
+| **Backend API**  | NestJS, TypeORM, PostgreSQL, JWT (Passport), BullMQ, Swagger, SendGrid (email) |
+| **Mobile app**   | React Native, Expo |
+| **Admin panel**  | React, Vite |
+| **Tooling**      | Jest, ESLint, Prettier, GitHub Actions (CI) |
+
+---
+
+## Project structure
 
 ```
-remindy_personal/
-├── backend/           # API NestJS
-├── frontend_mobile/   # Application mobile React Native (Expo)
-└── frontend_admin/    # Interface d'administration (à venir)
+.
+├── backend/           # NestJS REST API (TypeORM + PostgreSQL)
+├── frontend_mobile/   # React Native / Expo mobile app
+└── frontend_admin/    # React + Vite admin dashboard
 ```
 
-## Prérequis
+---
 
-- Node.js (v18 ou supérieur)
-- npm
-- Pour le développement mobile : Expo Go sur votre téléphone ou émulateur Android/iOS
+## Prerequisites
 
-## Installation
+- **Node.js 18+** and **npm**
+- A **PostgreSQL** database (the team used [Neon](https://neon.tech), but any Postgres works)
+- For mobile development: **Expo Go** on a physical device, or an Android/iOS emulator
+- (Optional) A **SendGrid** account for transactional email
 
-### 1. Backend
+---
+
+## Quick start
+
+```bash
+git clone https://github.com/tamen23/Remindy.git
+cd Remindy
+
+# Backend
+cd backend && npm install && npm run start:dev
+# → API on http://localhost:3000, Swagger docs on http://localhost:3000/api
+
+# Mobile app (new terminal)
+cd frontend_mobile && npm install && npm start
+# → scan the QR code with Expo Go
+
+# Admin panel (new terminal)
+cd frontend_admin && npm install && npm run dev
+```
+
+Each app needs its own environment file — see the sections below.
+
+---
+
+## Backend setup
 
 ```bash
 cd backend
 npm install
 ```
 
-#### Configuration Backend (.env)
-
-Créez un fichier `.env.develop` dans le dossier `backend/` avec les variables suivantes :
+Create a `.env.develop` file in `backend/`:
 
 ```env
 # Database
@@ -50,210 +107,104 @@ JWT_PASSWORD_RESET_SECRET=your_password_reset_secret
 SENDGRID_API_KEY=your_sendgrid_api_key
 MAIL_FROM=your_email@example.com
 
-# Frontend URL (pour les emails)
+# Frontend URL (used in email links)
 FRONTEND_URL=http://localhost:5173
 ```
 
-#### Démarrer le backend
+> ⚠️ **Never commit real secrets.** Use your own SendGrid key and JWT secrets, and keep `.env*` files out of version control.
+
+Run the database migrations, then start the API:
 
 ```bash
-cd backend
-npm run start:dev
+npm run migration:run
+npm run start:dev        # watch mode
 ```
 
-Le backend sera accessible sur `http://localhost:3000`
+The API is served at `http://localhost:3000`.
 
-### 2. Frontend Mobile
+---
+
+## Mobile app setup
 
 ```bash
 cd frontend_mobile
 npm install
 ```
 
-#### Configuration Frontend Mobile (.env)
-
-Créez un fichier `.env.local` dans le dossier `frontend_mobile/` :
+Create `.env.local` in `frontend_mobile/`:
 
 ```env
-# Pour un téléphone physique, utilisez l'IP locale de votre PC
-# Trouvez votre IP : Windows (ipconfig), Mac/Linux (ifconfig)
+# For a physical phone, use your computer's LAN IP (not localhost).
+#   Windows: ipconfig   |   macOS/Linux: ifconfig
 EXPO_PUBLIC_BACKEND_API_URL=http://192.168.x.x:3000
 EXPO_PUBLIC_BACKEND_API_TIMEOUT=30000
 EXPO_PUBLIC_ENV=local
 ```
 
-**Note importante :** Pour que votre téléphone puisse se connecter au backend :
-1. Votre PC et votre téléphone doivent être sur le même réseau WiFi
-2. Remplacez `192.168.x.x` par l'IP locale de votre PC
-3. Configurez le firewall Windows pour autoriser le port 3000 (voir section Firewall ci-dessous)
-
-#### Fichiers d'environnement disponibles
-
-- `.env` - Valeurs par défaut (commité dans git)
-- `.env.local` - **Développement local** (ignoré par git) - votre config personnelle
-- `.env.development` - Configuration development (commité dans git)
-- `.env.staging` - Configuration staging (commité dans git)
-- `.env.production` - Configuration production (commité dans git)
-
-**Ordre de priorité Expo** (du moins prioritaire au plus prioritaire) :
-1. `.env`
-2. `.env.development` (en mode development)
-3. `.env.local` (toujours chargé en dernier, écrase tout)
-
-#### Démarrer l'application mobile
+Start the app:
 
 ```bash
-cd frontend_mobile
-
-# Développement local (par défaut)
-npm start
-
-# Avec staging
-npm run start:staging
-
-# Avec production
-npm run start:prod
+npm start                # local
+npm run start:staging    # staging config
+npm run start:prod       # production config
+npm run android          # open Android emulator
+npm run ios              # open iOS simulator
 ```
 
-Scannez le QR code avec l'application Expo Go.
+Scan the QR code with **Expo Go**.
 
-#### Configuration Firewall Windows (pour développement mobile)
+> **Connecting a physical phone to the backend:** your phone and computer must be on the
+> same Wi-Fi network, set `EXPO_PUBLIC_BACKEND_API_URL` to your computer's LAN IP, and
+> allow inbound port `3000` through your firewall.
 
-Ouvrez PowerShell **en tant qu'administrateur** et exécutez :
+---
 
-```powershell
-netsh advfirewall firewall add rule name="Remindy Backend - Port 3000" dir=in action=allow protocol=TCP localport=3000
-```
-
-## Commandes utiles
-
-### Backend
+## Admin panel setup
 
 ```bash
+cd frontend_admin
+npm install
+npm run dev              # Vite dev server (default http://localhost:5173)
+npm run build            # production build
+npm run preview          # preview the production build
+```
+
+---
+
+## API documentation
+
+With the backend running, interactive **Swagger** documentation is available at:
+
+```
+http://localhost:3000/api
+```
+
+---
+
+## Testing
+
+```bash
+# Backend
 cd backend
+npm test                 # unit tests
+npm run test:e2e         # end-to-end tests
+npm run test:cov         # coverage
 
-# Développement
-npm run start:dev          # Démarre le serveur en mode watch
-
-# Quality checks
-npm run format             # Formate le code avec Prettier
-npm run lint               # Vérifie le code avec ESLint
-npm run test               # Lance les tests unitaires
-npm run test:e2e           # Lance les tests end-to-end
-npm run test:cov           # Lance les tests avec couverture
-
-# Production
-npm run build              # Compile le projet
-npm run start:prod         # Démarre le serveur en production
-
-# Database migrations
-npm run migration:generate # Génère une migration
-npm run migration:run      # Exécute les migrations
-npm run migration:revert   # Annule la dernière migration
-```
-
-### Frontend Mobile
-
-```bash
+# Mobile
 cd frontend_mobile
-
-# Développement
-npm start                  # Démarre Expo
-npm run android            # Lance sur Android
-npm run ios                # Lance sur iOS
-
-# Environnements
-npm run start:staging      # Démarre avec config staging
-npm run android:staging    # Android avec staging
-npm run ios:staging        # iOS avec staging
-
-# Quality checks
-npm run lint               # Vérifie le code avec ESLint
-npm run test               # Lance les tests unitaires
-npm run test:watch         # Lance les tests en mode watch
-npm run test:coverage      # Lance les tests avec couverture
+npm test
 ```
 
-## Avant de faire une Pull Request
+---
 
-Exécutez ces commandes dans l'ordre pour chaque projet modifié :
+## Team
 
-### Backend
+Remindy was built by a group of Epitech MSc Pro students. Full commit history and every
+contributor is preserved in this repository.
 
-```bash
-cd backend
+---
 
-# 1. Formatage du code
-npm run format
+## Notes
 
-# 2. Vérification du linting
-npm run lint
-
-# 3. Tests unitaires
-npm run test
-
-# 4. Tests end-to-end
-npm run test:e2e
-
-# 5. Couverture de tests
-npm run test:cov
-
-# 6. Vérifier que le serveur démarre
-npm run start:dev
-# Vérifiez qu'il n'y a pas d'erreurs, puis arrêtez (Ctrl+C)
-
-# 7. Vérifier que le build fonctionne
-npm run build
-```
-
-### Frontend Mobile
-
-```bash
-cd frontend_mobile
-
-# 1. Vérification du linting
-npm run lint
-
-# 2. Tests unitaires
-npm run test
-
-# 3. Couverture de tests
-npm run test:coverage
-
-# 4. Vérifier que l'app démarre
-npm start
-# Vérifiez qu'il n'y a pas d'erreurs, puis arrêtez (Ctrl+C)
-```
-
-**Important :** Tous ces tests doivent passer sans erreur avant de créer votre PR.
-
-## Documentation
-
-- [Backend API Documentation](http://localhost:3000/swagger/v1) (après avoir démarré le backend)
-- [Frontend Mobile - Gestion des environnements](frontend_mobile/README.md#environment-configuration)
-
-## Développement
-
-### Workflow recommandé
-
-1. Créez une nouvelle branche depuis `develop`
-2. Faites vos modifications
-3. Exécutez tous les tests (voir section "Avant de faire une Pull Request")
-4. Commitez vos changements
-5. Créez une Pull Request vers `develop`
-
-### Structure Backend (Clean Architecture)
-
-Le backend suit les principes de Clean Architecture :
-- `domain/` - Entités et logique métier
-- `application/` - Cas d'utilisation et services
-- `infrastructure/` - Implémentation technique (DB, APIs externes)
-- `presentation/` - Contrôleurs et DTOs
-
-### Structure Frontend Mobile (Expo Router)
-
-L'application mobile utilise Expo avec file-based routing :
-- `app/` - Pages et routes de l'application
-- `components/` - Composants réutilisables
-- `services/` - Services API et logique métier
-- `context/` - Contextes React (authentification, etc.)
+- Academic project — **Epitech MSc Pro (T-ESP)**.
+- No live credentials are committed. Provide your own via the `.env*` files described above.
